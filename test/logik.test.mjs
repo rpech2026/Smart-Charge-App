@@ -37,6 +37,7 @@ test('Ortssuche', () => {
   assert.equal(L.orteSuchen(o, 'koln').length, 1);
   assert.equal(L.orteSuchen(o, '50668 Kö')[0][1], '50668');
   assert.equal(L.orteSuchen(o, 'köstr')[0][0], 'Bad Köstritz');
+  assert.equal(L.orteSuchen([['Erftstadt', '50374', 1, 1, 30], ['Erfurt', '99084', 1, 1, 25], ['Erfurt', '99085', 2, 2, 25]], 'erf')[0][0], 'Erfurt');
   assert.equal(L.orteSuchen(o, 'x').length, 0);
 });
 test('Kacheln um einen Punkt enthalten die eigene', () => {
@@ -54,6 +55,8 @@ const KOPF = 'Ladeeinrichtungs-ID;Betreiber;Anzeigename (Karte);Status;Art der L
 const CSV = ['Ladesäulenregister;;', 'Stand;;', KOPF,
   '1;IONITY GmbH;IONITY;In Betrieb;Schnellladeeinrichtung;2;350;01.01.2020;Teststr.;1;;99091;Erfurt;Erfurt;Thüringen;51,0301;10,9801;;;;247;;;DC Fahrzeugkupplung Typ Combo 2 (CCS);350;DE*ION*E1;;DC Fahrzeugkupplung Typ Combo 2 (CCS);350;DE*ION*E2;',
   '2;IONITY GmbH;IONITY;In Betrieb;Schnellladeeinrichtung;1;350;01.01.2020;Teststr.;1;;99091;Erfurt;Erfurt;Thüringen;51,0302;10,9802;;;;247;;;DC Fahrzeugkupplung Typ Combo 2 (CCS);350;DE*ION*E3;;;;;',
+  '6;IONITY GmbH;IONITY;In Betrieb;Schnellladeeinrichtung;1;350;01.01.2020;Teststr.;-;;99091;Erfurt;Erfurt;Thüringen;51,0301;10,9801;;;;247;;;DC Megawatt Charging System (MCS);350;;;;;;',
+  '7;IONITY GmbH;IONITY;In Betrieb;Schnellladeeinrichtung;1;350;01.01.2020;Teststr.;-;;99091;Erfurt;Erfurt;Thüringen;51,0301;10,9801;;;;247;;;DC Fahrzeugkupplung Typ Combo 2 (CCS);350;DE*ION*E4;;;;;',
   '3;"Stadt; Werke";;In Betrieb;Normalladeeinrichtung;2;44;01.01.2020;Müllerweg;2;;1067;Dresden;Dresden;Sachsen;51,05;13,73;;;;Keine Angabe;;;AC Typ 2 Steckdose, AC Schuko;22, 3.7;DE*SW*1;;AC Typ 2 Steckdose;22;;',
   '4;X;;Außer Betrieb;Normalladeeinrichtung;1;22;;A;1;;10115;Berlin;Berlin;Berlin;52,5;13,4;;;;;;;AC Typ 2 Steckdose;22;;;;;;',
   '5;Y;;In Betrieb;Normalladeeinrichtung;1;22;;A;1;;10115;Berlin;Berlin;Berlin;0;0;;;;;;;AC Typ 2 Steckdose;22;;;;;;'].join('\r\n') + '\r\n';
@@ -62,7 +65,7 @@ test('Register umwandeln: zusammenfassen, aussortieren, Umlaute', () => {
   assert.equal(r.anzahl, 2);
   assert.equal(r.ionity.length, 1);
   const s = L.station(r.ionity[0]);
-  assert.deepEqual([s.dc, s.ac, s.kw, s.stecker, s.zeiten, s.evse.length], [3, 0, 350, 'C', '24', 3]);
+  assert.deepEqual([s.dc, s.ac, s.kw, s.stecker, s.zeiten, s.evse.length], [4, 0, 350, 'C', '24', 4]);
   const d = L.station(Object.values(r.kacheln).flat().find(z => z[5] === 'Dresden'));
   assert.deepEqual([d.betreiber, d.strasse, d.plz, d.kw, d.ac, d.stecker], ['Stadt; Werke', 'Müllerweg 2', '01067', 22, 2, '2S']);
   assert.equal(r.zaehler.ausserBetrieb, 1);

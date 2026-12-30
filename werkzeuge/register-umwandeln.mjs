@@ -71,31 +71,40 @@ export function umwandeln(text) {
     const gesamt = kwAus(z[S.kw]);
     for (const p of punkte) {
       const t = sauber(z[p.st]);
-      if (!t) continue;
+      // Reine Lkw-Anschlüsse (MCS) passen an kein Auto.
+      if (!t || /^DC Megawatt[^;]*$/.test(t)) continue;
       const kw = Math.min(...[kwAus(z[p.kw]), gesamt].filter(Boolean)) ;
       if (istDc(t, kw)) { g.dc++; g.kwDc = Math.max(g.kwDc, Number.isFinite(kw) ? kw : 0); }
       else { g.ac++; g.kwAc = Math.max(g.kwAc, Number.isFinite(kw) ? kw : 0); }
       g.stecker += steckerAus(t);
       for (const e of sauber(z[p.id]).split(/[;, ]+/)) if (e.length > 5) g.evse.push(e.replaceAll('*', '').toUpperCase());
     }
+    if (!g.ac && !g.dc && punkte.some(p => sauber(z[p.st]))) continue;
     if (!g.ac && !g.dc) {
       const n = zahl(z[S.anzahl]) || 1;
       if (/schnell/i.test(z[S.art])) { g.dc = n; g.kwDc = gesamt; } else { g.ac = n; g.kwAc = gesamt; }
     }
     if (!(g.kwAc || g.kwDc)) { zaehler.ohneLeistung++; continue; }
     const betreiber = sauber(z[S.betreiber]), plz = sauber(z[S.plz]).padStart(5, '0'), ort = sauber(z[S.ort]);
-    const strasse = sauber(sauber(z[S.strasse]) + ' ' + sauber(z[S.nr]));
+    const strasse = sauber(sauber(z[S.strasse]) + ' ' + sauber(z[S.nr]).replace(/^(\W+|0+)$/, ''));
     const offen = sauber(z[S.zeiten]);
     const zeiten = /24|rund um/i.test(offen) ? '24' : /keine angabe/i.test(offen) || !offen ? ''
       : sauber([z[S.tage], z[S.uhr]].filter(Boolean).join(' ')).slice(0, 160) || offen;
-    // Säulen desselben Betreibers an derselben Adresse sind eine Station, solange sie nah beieinander stehen.
-    const key = [betreiber, plz, strasse].join('|').toLowerCase();
-    const liste = gruppen.get(key) ?? gruppen.set(key, []).get(key);
-    const da = liste.find(x => entfernung(x, { lat, lon }) < 0.2);
+    // Säulen desselben Betreibers sind eine Station, wenn sie dieselbe Adresse haben und nah
+    // beieinander stehen, oder wenn sie praktisch am selben Punkt stehen (Adressen sind oft uneinheitlich).
+    const adresse = [plz, strasse].join('|').toLowerCase(), liste = [], bk = betreiber.toLowerCase();
+    const y = Math.floor(lat * 100), x = Math.floor(lon * 100);
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) liste.push(...(gruppen.get([bk, y + i, x + j].join('|')) ?? []));
+    const da = liste.find(o => o.adresse === adresse && entfernung(o, { lat, lon }) < 0.2) ?? liste.find(o => entfernung(o, { lat, lon }) < 0.04);
     if (da) {
       da.ac += g.ac; da.dc += g.dc; da.kwAc = Math.max(da.kwAc, g.kwAc); da.kwDc = Math.max(da.kwDc, g.kwDc);
       da.stecker += g.stecker; da.evse.push(...g.evse); da.zeiten ||= zeiten;
-    } else liste.push({ ...g, betreiber, name: sauber(z[S.name]), strasse, plz, ort, lat, lon, zeiten });
+      if (!/\d/.test(da.strasse) && /\d/.test(strasse)) da.strasse = strasse;
+    } else {
+      const f = [bk, y, x].join('|');
+      if (!gruppen.has(f)) gruppen.set(f, []);
+      gruppen.get(f).push({ ...g, adresse, betreiber, name: sauber(z[S.name]), strasse, plz, ort, lat, lon, zeiten });
+    }
   }
 
   const kacheln = {}, ionity = [], orte = new Map(), ids = new Set();

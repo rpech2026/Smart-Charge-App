@@ -88,7 +88,7 @@ export function station(z) {
 }
 
 export function passt(s, f) {
-  return (!f.schnell || s.dc > 0) && (!f.ionity || s.ionity);
+  return (!f.schnell || (s.dc > 0 && s.kw >= 50)) && (!f.ionity || s.ionity);
 }
 
 // Suche nach Ort oder Postleitzahl. orte: [Name, PLZ, lat, lon, Anzahl], größte zuerst.
@@ -98,18 +98,18 @@ export function orteSuchen(orte, text, max = 6) {
   const q = glatt(text);
   if (q.length < 2) return [];
   const [, plz, rest] = q.match(/^(\d*)\s*(.*)$/);
-  const treffer = [], schon = new Set();
+  const treffer = new Map();
   for (const o of orte) {
     const n = glatt(o[0]);
     if (plz && !o[1].startsWith(plz)) continue;
     if (rest && !n.split(' ').some((_, i, w) => w.slice(i).join(' ').startsWith(rest))) continue;
-    // Ohne Postleitzahl reicht jeder Ort einmal je Region.
-    const key = plz ? o[1] + n : n + o[1].slice(0, 2);
-    if (schon.has(key)) continue;
-    schon.add(key);
-    treffer.push([n === rest ? 0 : n.startsWith(rest) ? 1 : 2, o]);
+    // Ohne Postleitzahl zählt ein Ort mit mehreren Postleitzahlen einmal je Region.
+    const key = plz ? o[1] + n : n + o[1].slice(0, 2), da = treffer.get(key);
+    if (!da) { treffer.set(key, [n === rest ? 0 : n.startsWith(rest) ? 1 : 2, [...o]]); continue; }
+    const g = da[1], summe = g[4] + o[4];
+    g[2] = (g[2] * g[4] + o[2] * o[4]) / summe; g[3] = (g[3] * g[4] + o[3] * o[4]) / summe; g[4] = summe;
   }
-  return treffer.sort((a, b) => a[0] - b[0] || b[1][4] - a[1][4]).slice(0, max).map(t => t[1]);
+  return [...treffer.values()].sort((a, b) => a[0] - b[0] || b[1][4] - a[1][4]).slice(0, max).map(t => t[1]);
 }
 
 // Belegung einer Station aus den Live-Daten ihrer Ladepunkte.
