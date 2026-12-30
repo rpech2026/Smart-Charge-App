@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lade-App</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ladesäulen in Deutschland finden: Karte, Filter und Preise mit deinem Ladevertrag.">
+<meta name="theme-color" content="#0b49c4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<header>
+ <form id="suche" role="search">
+  <input id="ort" type="search" autocomplete="off" placeholder="Ort oder Postleitzahl" aria-label="Ort oder Postleitzahl" aria-controls="vorschlag">
+  <button type="button" id="hier" class="btn">Mein Standort</button>
+ </form>
+ <ul id="vorschlag" hidden></ul>
+</header>
+<div id="stage">
+ <div id="map" aria-label="Karte"></div>
+ <button id="ausschnitt" class="btn" hidden>Hier suchen</button>
+ <p id="hinweis" hidden></p>
+</div>
+<main id="panel" tabindex="-1">
+ <section id="v-laden">
+  <div id="hero"></div>
+  <button class="plain" data-t="tarif" id="tname"></button>
+  <div class="row"><label for="kwh">So viel will ich laden</label><output id="kwhO" for="kwh"></output></div>
+  <input type="range" id="kwh" min="5" max="80" step="5">
+  <div class="seg" id="sort" role="group" aria-label="Sortieren"><button data-v="weg">Nächste</button><button data-v="preis">Günstigste</button><button data-v="zeit">Schnellste</button></div>
+  <div class="chips"><button id="f-frei" hidden>Nur freie</button><button id="f-schnell">Nur Schnelllader</button><button id="f-ionity">Nur IONITY</button><select id="umkreis" aria-label="Umkreis"><option value="2">bis 2 km</option><option value="5">bis 5 km</option><option value="10">bis 10 km</option><option value="25">bis 25 km</option><option value="50">bis 50 km</option></select></div>
+  <p class="note" id="zahl" role="status"></p>
+  <ul id="list"></ul>
+  <button class="btn alt" id="mehr" hidden>Mehr anzeigen</button>
+  <p class="note" id="quelle"></p>
+ </section>
+ <section id="v-detail" hidden></section>
+ <section id="v-gemerkt" hidden><h2>Gemerkte Stationen</h2><ul id="favs"></ul></section>
+ <section id="v-tarif" hidden><h2>Mein Tarif</h2><p>Danach rechnet die App deine Preise.</p>
+  <fieldset id="vertrag"><legend>Vertrag bei smart charge@street</legend></fieldset>
+  <fieldset id="paket"><legend>Paket für IONITY</legend></fieldset>
+  <div class="f" id="ionf"><label for="ionp" id="ionl"></label><div class="eu"><input id="ionp" inputmode="decimal" autocomplete="off" aria-describedby="ionh"><span>€ je kWh</span></div><p class="note" id="ionh"></p></div>
+  <div class="box" id="tsum"></div>
+  <h3>Mein Auto</h3>
+  <div class="f"><label for="autoAc">Lädt an normalen Säulen mit höchstens</label><select id="autoAc"><option value="7.4">7,4 kW</option><option value="11">11 kW</option><option value="22">22 kW</option></select></div>
+  <div class="f"><label for="autoDc">Lädt an Schnellladern mit höchstens</label><select id="autoDc"><option value="50">50 kW</option><option value="100">100 kW</option><option value="150">150 kW</option><option value="200">200 kW</option><option value="250">250 kW</option><option value="400">400 kW</option></select></div>
+  <p class="note">Damit schätzt die App die Ladezeit. Tarif, Auto, gemerkte Stationen und eingetragene Preise bleiben auf diesem Gerät.</p>
+ </section>
+</main>
+<nav aria-label="Hauptmenü"><button data-t="laden">Laden</button><button data-t="gemerkt">Gemerkt</button><button data-t="tarif">Tarif</button></nav>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
